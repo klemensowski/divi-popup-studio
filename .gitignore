@@ -1,0 +1,11 @@
+.DS_Store
+._*
+__MACOSX/
+
+*.zip
+
+restore-points/
+legacy-and-test-copies/
+
+node_modules/
+vendor/
