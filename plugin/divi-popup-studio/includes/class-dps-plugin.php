@@ -125,7 +125,7 @@ class DPS_Plugin {
 	 * @return bool
 	 */
 	public static function is_builder_request() {
-		if ( isset( $_GET['et_fb'] ) || isset( $_GET['et_bfb'] ) || isset( $_GET['et_pb_preview'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( isset( $_GET['et_fb'] ) || isset( $_GET['et_bfb'] ) || isset( $_GET['et_pb_preview'] ) || isset( $_GET['divi_builder'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			return true;
 		}
 
@@ -139,7 +139,7 @@ class DPS_Plugin {
 
 		$action = isset( $_REQUEST['action'] ) ? sanitize_key( wp_unslash( $_REQUEST['action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
-		if ( wp_doing_ajax() && $action && ( false !== strpos( $action, 'et_fb' ) || false !== strpos( $action, 'et_pb' ) || false !== strpos( $action, 'et_builder' ) ) ) {
+		if ( wp_doing_ajax() && $action && ( false !== strpos( $action, 'et_fb' ) || false !== strpos( $action, 'et_pb' ) || false !== strpos( $action, 'et_builder' ) || false !== strpos( $action, 'divi' ) ) ) {
 			return true;
 		}
 
