@@ -4,7 +4,7 @@ This folder is a Codex-friendly project workspace for the Divi Popup Studio Word
 
 ## Current Stable Version
 
-Stable version: `0.2.21`
+Stable version: `0.2.22`
 
 Working plugin copy:
 
@@ -26,9 +26,10 @@ Known-good behavior:
 - Enabled popup elements can be removed from normal frontend page flow or kept visible while a popup copy is shown.
 - Popup content keeps Divi styling.
 - Cookie-based display frequency supports one-time, daily, weekly, and monthly rules.
+- Divi 5/block-render fallback is guarded so Divi 4 behavior remains the primary working path.
 - Divi image/gallery lightboxes can appear above Popup Studio.
 - Popup overlays appear above site header/footer.
-- Visual Builder remains stable in version `0.2.21`.
+- Visual Builder remains stable in version `0.2.22`.
 
 ## Where To Start
 

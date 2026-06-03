@@ -4,7 +4,7 @@
 
 Name: Divi Popup Studio
 
-Stable version: `0.2.21`
+Stable version: `0.2.22`
 
 Purpose: Turn Divi Sections and Rows into lightbox-style popups while preserving Divi-rendered formatting.
 
@@ -61,6 +61,7 @@ Local artifact outside the GitHub repo.
 - Supports page load, delay, scroll, exit intent, and manual selector triggers.
 - Supports cookie-based one-time, daily, weekly, and monthly display rules.
 - Supports keeping popup-enabled sections/rows in the page layout while also displaying a popup copy.
+- Adds guarded Divi 5/block-render support while preserving the Divi 4 shortcode render path.
 - Preserves Divi-rendered markup and styling.
 
 ## Important Frontend Fixes

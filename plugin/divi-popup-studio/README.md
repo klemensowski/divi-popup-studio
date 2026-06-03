@@ -2,7 +2,7 @@
 
 Divi Popup Studio turns Divi sections and rows into lightbox-style popups while keeping the element's rendered Divi markup and styling.
 
-## First version features
+## Features
 
 - Adds popup controls to Divi sections and rows.
 - Hides enabled popup sections or rows from the normal page layout.
@@ -11,6 +11,7 @@ Divi Popup Studio turns Divi sections and rows into lightbox-style popups while 
 - Includes global settings for RGBA overlay color, animation, easing, shadow, corner radius, close behavior, and one-popup-at-a-time behavior.
 - Supports cookie-based one-time, daily, weekly, and monthly frequency rules.
 - Can either remove popup-enabled sections/rows from the page layout or keep them visible while also showing a popup copy.
+- Includes a guarded Divi 5/block-render fallback for popup-enabled section and row attributes while preserving the existing Divi 4 shortcode path.
 
 ## How to use
 

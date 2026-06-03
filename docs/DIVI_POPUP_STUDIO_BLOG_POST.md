@@ -31,6 +31,10 @@ The new **Keep In Page Layout** option gives you more flexibility. You can still
 
 This is especially helpful when the same content should be available both inline and as a timed or triggered reminder.
 
+## Divi 5 Compatibility Note
+
+Version 0.2.22 adds a guarded Divi 5 compatibility fallback while keeping the original Divi 4 shortcode render path intact. The plugin still avoids mutating the Visual Builder canvas, which has been the safest path for stability, but it can now also look for Popup Studio settings exposed through Divi 5/block-rendered attributes.
+
 ## Key Features
 
 - Add popup behavior to Divi Sections and Rows

@@ -4,7 +4,7 @@ You are working on the Divi Popup Studio WordPress plugin.
 
 ## Prime Directive
 
-Preserve the stable `0.2.21` behavior unless the user explicitly asks to experiment.
+Preserve the stable `0.2.22` behavior unless the user explicitly asks to experiment.
 
 Before making changes:
 
@@ -21,7 +21,7 @@ Known-working plugin:
 
 Known-working local restore points are intentionally excluded from GitHub.
 
-Current confirmed version: `0.2.21`
+Current confirmed version: `0.2.22`
 
 ## Do Not Repeat Without A New Plan
 

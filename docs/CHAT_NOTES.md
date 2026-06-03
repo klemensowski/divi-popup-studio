@@ -7,7 +7,7 @@ The working version to keep using is:
 - Plugin folder: `plugin/divi-popup-studio`
 - Local installable zip and restore points are kept outside Git.
 
-Current stable version: `0.2.21`
+Current stable version: `0.2.22`
 
 Latest enhancement package:
 
@@ -25,6 +25,7 @@ Confirmed working restore point saved after live testing:
 - Settings page controls overlay color, animations, easing, popup shadow, radius, close behavior, and frequency behavior.
 - Popup display limits now use cookies for one-time, daily, weekly, and monthly rules.
 - Popup-enabled sections/rows can optionally stay visible in the frontend layout while also opening as a popup copy.
+- Divi 5 compatibility work is intentionally guarded: Divi 4 shortcode rendering remains the primary path, with a block-render fallback for popup attributes exposed by Divi 5.
 - Divi gallery/image lightboxes can appear above Popup Studio popups.
 - Popup Studio popups sit above the site header/footer.
 - Visual Builder does not crash on the stable `0.2.15` build.

@@ -16,6 +16,7 @@ class DPS_Divi {
 		add_filter( 'et_pb_all_fields_unprocessed_et_pb_row_inner', array( __CLASS__, 'add_row_fields' ) );
 		add_filter( 'et_builder_get_parent_modules', array( __CLASS__, 'inject_builder_module_settings' ), 20 );
 		add_filter( 'et_module_shortcode_output', array( __CLASS__, 'filter_section_output' ), 10, 3 );
+		add_filter( 'render_block', array( __CLASS__, 'filter_block_output' ), 10, 2 );
 	}
 
 	/**
@@ -63,34 +64,62 @@ class DPS_Divi {
 	 */
 	public static function inject_builder_module_settings( $modules ) {
 		foreach ( array( 'et_pb_section', 'et_pb_row', 'et_pb_row_inner' ) as $slug ) {
-			if ( empty( $modules[ $slug ] ) || ! is_object( $modules[ $slug ] ) ) {
+			if ( empty( $modules[ $slug ] ) || ( ! is_object( $modules[ $slug ] ) && ! is_array( $modules[ $slug ] ) ) ) {
 				continue;
 			}
 
-			if ( ! isset( $modules[ $slug ]->settings_modal_toggles ) || ! is_array( $modules[ $slug ]->settings_modal_toggles ) ) {
-				$modules[ $slug ]->settings_modal_toggles = array();
+			if ( is_object( $modules[ $slug ] ) ) {
+				if ( ! isset( $modules[ $slug ]->settings_modal_toggles ) || ! is_array( $modules[ $slug ]->settings_modal_toggles ) ) {
+					$modules[ $slug ]->settings_modal_toggles = array();
+				}
+
+				self::inject_popup_toggle( $modules[ $slug ]->settings_modal_toggles );
+
+				if ( ! isset( $modules[ $slug ]->fields_unprocessed ) || ! is_array( $modules[ $slug ]->fields_unprocessed ) ) {
+					$modules[ $slug ]->fields_unprocessed = array();
+				}
+
+				foreach ( self::get_popup_fields() as $key => $field ) {
+					$modules[ $slug ]->fields_unprocessed[ $key ] = $field;
+				}
+
+				continue;
 			}
 
-			if ( ! isset( $modules[ $slug ]->settings_modal_toggles['general'] ) || ! is_array( $modules[ $slug ]->settings_modal_toggles['general'] ) ) {
-				$modules[ $slug ]->settings_modal_toggles['general'] = array();
+			if ( ! isset( $modules[ $slug ]['settings_modal_toggles'] ) || ! is_array( $modules[ $slug ]['settings_modal_toggles'] ) ) {
+				$modules[ $slug ]['settings_modal_toggles'] = array();
 			}
 
-			if ( ! isset( $modules[ $slug ]->settings_modal_toggles['general']['toggles'] ) || ! is_array( $modules[ $slug ]->settings_modal_toggles['general']['toggles'] ) ) {
-				$modules[ $slug ]->settings_modal_toggles['general']['toggles'] = array();
-			}
+			self::inject_popup_toggle( $modules[ $slug ]['settings_modal_toggles'] );
 
-			$modules[ $slug ]->settings_modal_toggles['general']['toggles']['dps_popup_studio'] = esc_html__( 'Pop-up Studio Settings', 'divi-popup-studio' );
-
-			if ( ! isset( $modules[ $slug ]->fields_unprocessed ) || ! is_array( $modules[ $slug ]->fields_unprocessed ) ) {
-				$modules[ $slug ]->fields_unprocessed = array();
+			if ( ! isset( $modules[ $slug ]['fields_unprocessed'] ) || ! is_array( $modules[ $slug ]['fields_unprocessed'] ) ) {
+				$modules[ $slug ]['fields_unprocessed'] = array();
 			}
 
 			foreach ( self::get_popup_fields() as $key => $field ) {
-				$modules[ $slug ]->fields_unprocessed[ $key ] = $field;
+				$modules[ $slug ]['fields_unprocessed'][ $key ] = $field;
 			}
 		}
 
 		return $modules;
+	}
+
+	/**
+	 * Add the Popup Studio toggle to a Divi module settings toggle array.
+	 *
+	 * @param array $toggles Settings modal toggles, passed by reference.
+	 * @return void
+	 */
+	private static function inject_popup_toggle( &$toggles ) {
+		if ( ! isset( $toggles['general'] ) || ! is_array( $toggles['general'] ) ) {
+			$toggles['general'] = array();
+		}
+
+		if ( ! isset( $toggles['general']['toggles'] ) || ! is_array( $toggles['general']['toggles'] ) ) {
+			$toggles['general']['toggles'] = array();
+		}
+
+		$toggles['general']['toggles']['dps_popup_studio'] = esc_html__( 'Pop-up Studio Settings', 'divi-popup-studio' );
 	}
 
 	/**
@@ -240,18 +269,53 @@ class DPS_Divi {
 
 		$props = is_object( $module ) && isset( $module->props ) && is_array( $module->props ) ? $module->props : array();
 
-		if ( 'on' !== self::prop( $props, 'dps_popup_enabled', 'off' ) ) {
+		return self::build_popup_output( $output, $render_slug, $props );
+	}
+
+	/**
+	 * Support Divi 5/block-rendered content when popup props are exposed as block attributes.
+	 *
+	 * Divi 4 continues to use et_module_shortcode_output above. This fallback only
+	 * acts when block attributes contain Popup Studio props, so it is inert on
+	 * ordinary WordPress blocks and on Divi output already handled by the shortcode path.
+	 *
+	 * @param string $output Rendered block output.
+	 * @param array  $block Parsed block data.
+	 * @return string
+	 */
+	public static function filter_block_output( $output, $block ) {
+		if ( empty( $output ) || false !== strpos( $output, 'dps-popup-source' ) || self::is_builder_context() ) {
 			return $output;
 		}
 
-		if ( self::is_builder_context() ) {
+		$props = self::extract_popup_props_from_block( $block );
+
+		if ( empty( $props ) || 'on' !== self::prop( $props, 'dps_popup_enabled', 'off' ) ) {
+			return $output;
+		}
+
+		$block_name = isset( $block['blockName'] ) ? (string) $block['blockName'] : 'divi_block';
+
+		return self::build_popup_output( $output, $block_name, $props );
+	}
+
+	/**
+	 * Build frontend popup source markup from rendered element output and props.
+	 *
+	 * @param string $output Rendered output.
+	 * @param string $source_id_source Stable source string for generated IDs.
+	 * @param array  $props Divi props.
+	 * @return string
+	 */
+	private static function build_popup_output( $output, $source_id_source, $props ) {
+		if ( empty( $output ) || 'on' !== self::prop( $props, 'dps_popup_enabled', 'off' ) || self::is_builder_context() ) {
 			return $output;
 		}
 
 		$id = sanitize_title( self::prop( $props, 'dps_popup_id', '' ) );
 
 		if ( empty( $id ) ) {
-			$id = 'dps-popup-' . substr( md5( wp_json_encode( $props ) . $render_slug ), 0, 10 );
+			$id = 'dps-popup-' . substr( md5( wp_json_encode( $props ) . $source_id_source ), 0, 10 );
 		}
 
 		$config = array(
@@ -277,6 +341,116 @@ class DPS_Divi {
 		}
 
 		return $popup_source;
+	}
+
+	/**
+	 * Pull Popup Studio props out of a parsed block's nested attributes.
+	 *
+	 * Divi 5 stores module data in nested structures, and the exact shape has
+	 * changed during its rollout. This recursive extractor only collects known
+	 * dps_* keys and normalizes common responsive/value wrappers.
+	 *
+	 * @param array $block Parsed block data.
+	 * @return array
+	 */
+	private static function extract_popup_props_from_block( $block ) {
+		$props = array();
+
+		if ( ! is_array( $block ) ) {
+			return $props;
+		}
+
+		if ( isset( $block['attrs'] ) && is_array( $block['attrs'] ) ) {
+			self::collect_popup_props( $block['attrs'], $props );
+		}
+
+		return $props;
+	}
+
+	/**
+	 * Recursively collect known Popup Studio attributes.
+	 *
+	 * @param mixed $value Current value.
+	 * @param array $props Collected props, passed by reference.
+	 * @return void
+	 */
+	private static function collect_popup_props( $value, &$props ) {
+		if ( ! is_array( $value ) ) {
+			return;
+		}
+
+		$allowed_keys = array(
+			'dps_popup_enabled',
+			'dps_popup_id',
+			'dps_keep_in_layout',
+			'dps_trigger',
+			'dps_delay',
+			'dps_scroll_percent',
+			'dps_manual_selector',
+			'dps_frequency',
+			'dps_priority',
+			'dps_overlay_color',
+		);
+
+		foreach ( $value as $key => $child ) {
+			$prop_key = is_string( $key ) ? self::normalize_prop_key( $key, $allowed_keys ) : '';
+
+			if ( $prop_key ) {
+				$props[ $prop_key ] = self::normalize_attr_value( $child );
+				continue;
+			}
+
+			if ( is_array( $child ) ) {
+				self::collect_popup_props( $child, $props );
+			}
+		}
+	}
+
+	/**
+	 * Match direct and dotted attr names such as module.meta.dps_popup_enabled.
+	 *
+	 * @param string $key Raw key.
+	 * @param array  $allowed_keys Known Popup Studio prop names.
+	 * @return string
+	 */
+	private static function normalize_prop_key( $key, $allowed_keys ) {
+		if ( in_array( $key, $allowed_keys, true ) ) {
+			return $key;
+		}
+
+		foreach ( $allowed_keys as $allowed_key ) {
+			if ( substr( $key, -1 * ( strlen( $allowed_key ) + 1 ) ) === '.' . $allowed_key ) {
+				return $allowed_key;
+			}
+		}
+
+		return '';
+	}
+
+	/**
+	 * Normalize common Divi 5 responsive/value wrappers into scalar values.
+	 *
+	 * @param mixed $value Raw attr value.
+	 * @return mixed
+	 */
+	private static function normalize_attr_value( $value ) {
+		if ( ! is_array( $value ) ) {
+			return $value;
+		}
+
+		if ( isset( $value['desktop']['value'] ) ) {
+			return $value['desktop']['value'];
+		}
+
+		if ( isset( $value['value'] ) ) {
+			return $value['value'];
+		}
+
+		if ( isset( $value['innerContent'] ) ) {
+			return $value['innerContent'];
+		}
+
+		return '';
 	}
 
 	/**
